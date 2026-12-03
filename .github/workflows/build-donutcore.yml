@@ -1,0 +1,43 @@
+name: Build DonutCore
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'DonutCore-Spawn-Arena-GitHub-Build.zip'
+      - '.github/workflows/build-donutcore.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Extract plugin source
+        run: |
+          unzip -q DonutCore-Spawn-Arena-GitHub-Build.zip -d build-src
+          test -f build-src/DonutCore/pom.xml
+          test -f build-src/DonutCore/src/main/resources/plugin.yml
+
+      - name: Build plugin
+        run: mvn --batch-mode --no-transfer-progress -f build-src/DonutCore/pom.xml clean package
+
+      - name: Upload installable plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: DonutCore-plugin
+          path: build-src/DonutCore/target/DonutCore-*.jar
+          if-no-files-found: error
+          retention-days: 14
